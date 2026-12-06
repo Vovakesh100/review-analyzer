@@ -1,3 +1,4 @@
+import csv
 import json
 from pathlib import Path
 from typing import List, Dict
@@ -10,7 +11,7 @@ class FileHandler:
 
     SUPPORTED_EXTENSIONS = {'.txt', '.json', '.csv'}
     # Порядок попытки кодировок: utf-8, cp1251 (Windows), latin-1 (крайний случай)
-    ENCODINGS = ('utf-8', 'utf-8-sig', 'cp1251', 'latin-1')
+    ENCODINGS = ('utf-8-sig', 'cp1251', 'latin-1')
 
     @classmethod
     def get_files(cls) -> List[Path]:
@@ -28,6 +29,9 @@ class FileHandler:
                     with open(file_path, 'r', encoding=encoding) as f:
                         data = json.load(f)
                     return cls._extract_text_from_json(data)
+                elif file_path.suffix == '.csv':
+                    with open(file_path, 'r', encoding=encoding, newline='') as f:
+                        return cls._extract_text_from_csv(f)
                 else:
                     with open(file_path, 'r', encoding=encoding) as f:
                         return f.read()
@@ -54,6 +58,16 @@ class FileHandler:
         elif isinstance(data, list):
             return " ".join(cls._extract_text_from_json(item) for item in data)
         return str(data)
+
+    @staticmethod
+    def _extract_text_from_csv(f) -> str:
+        """Колонка text/content/body, а если таких нет — первая"""
+        reader = csv.DictReader(f)
+        headers = reader.fieldnames
+        if not headers:
+            return ""
+        column = next((c for c in ('text', 'content', 'body') if c in headers), headers[0])
+        return "\n".join(row[column] for row in reader if row[column])
 
     @classmethod
     def load_all_texts(cls) -> Dict[str, str]:

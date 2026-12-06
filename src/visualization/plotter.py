@@ -10,6 +10,36 @@ from src.core.config import CHARTS_DIR, TOP_N
 class Plotter:
     """Визуализация статистики"""
 
+    POS_NAMES = {
+        "NOUN": "Существительные", "VERB": "Глаголы", "ADJ": "Прилагательные",
+        "ADV": "Наречия", "PREP": "Предлоги", "CONJ": "Союзы",
+        "PRON": "Местоимения", "NUM": "Числительные", "PART": "Частицы",
+    }
+
+    @staticmethod
+    def create_pos_chart(pos_dist: Dict[str, int],
+                         filename: str = "pos_distribution.png") -> Path:
+        """Круговая диаграмма частей речи; доли меньше 2% — в «Прочие»"""
+        total = sum(pos_dist.values())
+        labels, values, other = [], [], 0
+        for pos, count in sorted(pos_dist.items(), key=lambda x: -x[1]):
+            if count / total < 0.02:
+                other += count
+            else:
+                labels.append(Plotter.POS_NAMES.get(pos, pos))
+                values.append(count)
+        if other:
+            labels.append("Прочие")
+            values.append(other)
+
+        plt.figure(figsize=(9, 9))
+        plt.pie(values, labels=labels, autopct="%1.1f%%", startangle=90)
+        plt.title("Распределение частей речи", fontsize=14, fontweight="bold")
+        output_path = CHARTS_DIR / filename
+        plt.savefig(output_path, dpi=150, bbox_inches="tight")
+        plt.close()
+        return output_path
+
     @staticmethod
     def _display_char(char: str) -> str:
         special_chars = {'\n': '\\n', '\t': '\\t', '\r': '\\r', ' ': '(sp)'}

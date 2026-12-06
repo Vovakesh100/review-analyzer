@@ -26,6 +26,8 @@ def _get_connection(db_path: Path = _DEFAULT_DB) -> sqlite3.Connection:
     db_path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(str(db_path))
     conn.row_factory = sqlite3.Row
+    # встроенный LOWER в SQLite не меняет регистр кириллицы
+    conn.create_function("pylower", 1, str.lower, deterministic=True)
     conn.execute("PRAGMA foreign_keys = ON")
     return conn
 
@@ -283,7 +285,7 @@ def get_word_contexts(word: str, db_path: Path = _DEFAULT_DB) -> list[dict]:
                   w.resolved_meaning, d.filename
            FROM words w
            JOIN documents d ON d.id = w.doc_id
-           WHERE LOWER(w.surface_form) = LOWER(?)""",
+           WHERE pylower(w.surface_form) = pylower(?)""",
         (word,),
     ).fetchall()
     conn.close()
@@ -314,7 +316,7 @@ def search_by_lemma(lemma: str, db_path: Path = _DEFAULT_DB) -> list[dict]:
            JOIN documents d ON d.id = w.doc_id
            WHERE w.lemma LIKE ?
            ORDER BY w.frequency DESC""",
-        (f"%{lemma}%",),
+        (f"%{lemma.lower()}%",),
     ).fetchall()
     conn.close()
     return [dict(r) for r in rows]

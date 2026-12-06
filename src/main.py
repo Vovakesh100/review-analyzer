@@ -1,20 +1,23 @@
 import argparse
 import csv
 import json
+from collections import Counter
 from datetime import datetime
 from pathlib import Path
 
+from src.core import storage
 from src.core.file_handler import FileHandler
-from src.core.config import REPORTS_DIR, TOP_N, IGNORE_DIGITS, IGNORE_PUNCTUATION
+from src.core.config import DB_DIR, REPORTS_DIR, TOP_N, IGNORE_DIGITS, IGNORE_PUNCTUATION
 from src.analysis.char_stats import CharStats
 from src.analysis.frequency import FrequencyAnalyzer
 from src.analysis.ngrams import NgramAnalyzer
 from src.analysis.word_stats import WordStats
+from src.analysis.morphology import analyze
 from src.analysis.semantic import SemanticAnalyzer
 from src.visualization.plotter import Plotter
 
 
-def parse_args() -> argparse.Namespace:
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description='ДАЗУ — символьный и текстовый анализ файлов из data/input/'
     )
@@ -38,7 +41,14 @@ def parse_args() -> argparse.Namespace:
         '--semantic', action='store_true',
         help='Запустить интерактивный семантический анализ слов после основного анализа'
     )
-    return parser.parse_args()
+    db = parser.add_argument_group('Запросы к базе (без анализа)')
+    db.add_argument('--search-lemma', metavar='LEMMA', help='Найти слова по начальной форме')
+    db.add_argument('--show-contexts', metavar='WORD', help='Показать соседние слова для каждого вхождения')
+    db.add_argument('--stats', action='store_true', help='Статистика по всей базе')
+    db.add_argument('--list-docs', action='store_true', help='Список документов в базе')
+    parser.add_argument('--db', type=Path, default=DB_DIR / 'word_library.db',
+                        metavar='PATH', help='Файл базы SQLite')
+    return parser.parse_args(argv)
 
 
 def _separator(char='=', width=70):
@@ -51,8 +61,43 @@ def _header(title: str, width=70):
     _separator()
 
 
-def main():
-    args = parse_args()
+def _print_rows(rows: list, line, limit: int = 20):
+    print(f'Найдено: {len(rows)}')
+    for row in rows[:limit]:
+        print('  ' + line(row))
+
+
+def run_query(args: argparse.Namespace):
+    documents = storage.get_all_documents(db_path=args.db)
+    if not documents:
+        print('База пуста. Сначала запустите анализ: python -m src.main')
+        return
+
+    if args.list_docs:
+        for d in documents:
+            print(f'  {d["filename"]}: {d["total_words"]:,} слов, {d["created_at"]}')
+    if args.stats:
+        print(f'Документов: {len(documents)}, слов: {sum(d["total_words"] for d in documents):,}')
+        _header('ТОП СЛОВ (без служебных)')
+        for w in storage.get_top_words(n=args.top, db_path=args.db):
+            print(f'  {w["lemma"]:<20} {w["freq"]:>8}  {w["pct"]}%')
+        _header('ЧАСТИ РЕЧИ')
+        for pos, count in storage.get_pos_distribution(db_path=args.db).items():
+            print(f'  {Plotter.POS_NAMES.get(pos, pos):<20} {count:>8}')
+    if args.search_lemma:
+        _print_rows(storage.search_by_lemma(args.search_lemma, db_path=args.db),
+                    lambda r: f'{r["surface_form"]} → {r["lemma"]} ({r["pos"]}), {r["filename"]}')
+    if args.show_contexts:
+        _print_rows(storage.get_word_contexts(args.show_contexts, db_path=args.db),
+                    lambda r: f'{r["filename"]}: {r["surface_form"]} ({r["pos"]}) | '
+                              f'рядом: {", ".join(r["context_window"])}')
+
+
+def main(argv: list[str] | None = None):
+    args = parse_args(argv)
+    if args.stats or args.list_docs or args.search_lemma or args.show_contexts:
+        run_query(args)
+        return
     top_n_count = args.top
 
     _header('СИСТЕМА РАСПОЗНАВАНИЯ ТЕКСТА (ИС ДАЗУ)')
@@ -113,6 +158,22 @@ def main():
         word_stats.process_text(text)
     top_words = word_stats.get_top(top_n_count)
 
+    # ── Морфология и база ─────────────────────────────────────────────────
+    print(f'\n[{step + 1}] Морфологический анализ и сохранение в базу ...')
+    pos_dist: Counter = Counter()
+    for filename, text in texts.items():
+        result = analyze(text, top_n=top_n_count)
+        pos_dist.update(result.pos_distribution)
+        storage.save_document(
+            filename,
+            {'created_at': datetime.now().isoformat(timespec='seconds'),
+             'total_words': result.total_words, 'unique_words': result.unique_words,
+             'total_chars': result.total_chars, 'total_sentences': result.total_sentences},
+            result.tokens, result.bigrams, result.trigrams, result.homonyms,
+            db_path=args.db,
+        )
+        print(f'  - {filename}: неоднозначных слов разобрано: {len(result.homonyms):,}')
+
     # ── Вывод статистики ──────────────────────────────────────────────────
     _header('СТАТИСТИКА')
 
@@ -155,6 +216,12 @@ def main():
             count = ngram_analyzer.counter[ng]
             print(f'  {i:<4} {repr(ng):<15} {freq:<15.4f} {count}')
 
+    if pos_dist:
+        print(f'\n{"ЧАСТИ РЕЧИ":^70}')
+        _separator('-')
+        for pos, count in pos_dist.most_common():
+            print(f'  {Plotter.POS_NAMES.get(pos, pos):<20} {count:>10,}')
+
     # ── Визуализация ──────────────────────────────────────────────────────
     _header('ВИЗУАЛИЗАЦИЯ')
     print()
@@ -182,6 +249,10 @@ def main():
         path = Plotter.create_word_frequency_chart(top_words)
         print(f'  Частота слов                 : {path.name}')
 
+    if pos_dist:
+        path = Plotter.create_pos_chart(pos_dist)
+        print(f'  Части речи                   : {path.name}')
+
     # ── Сохранение отчёта ─────────────────────────────────────────────────
     _header('СОХРАНЕНИЕ ОТЧЕТА')
     print()
@@ -206,6 +277,7 @@ def main():
             'total_words': word_stats.total_words,
             'unique_words': word_stats.unique_words,
         },
+        'pos_distribution': dict(pos_dist),
         'top_chars': [
             {
                 'rank': i + 1,
