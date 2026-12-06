@@ -62,11 +62,15 @@ class FileHandler:
     @staticmethod
     def _extract_text_from_csv(f) -> str:
         """Колонка text/content/body, а если таких нет — первая"""
-        reader = csv.DictReader(f)
+        # русский Excel разделяет колонки точкой с запятой
+        header_line = f.readline()
+        f.seek(0)
+        reader = csv.DictReader(f, delimiter=max(',;\t', key=header_line.count))
         headers = reader.fieldnames
         if not headers:
             return ""
-        column = next((c for c in ('text', 'content', 'body') if c in headers), headers[0])
+        names = {h.strip().lower(): h for h in headers}
+        column = next((names[c] for c in ('text', 'content', 'body') if c in names), headers[0])
         return "\n".join(row[column] for row in reader if row[column])
 
     @classmethod

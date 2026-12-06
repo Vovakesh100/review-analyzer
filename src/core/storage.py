@@ -14,6 +14,10 @@ from .config import DB_DIR
 _DEFAULT_DB = DB_DIR / "word_library.db"
 
 
+def _normalize(text: str) -> str:
+    return text.lower().replace("ё", "е")
+
+
 def _get_connection(db_path: Path = _DEFAULT_DB) -> sqlite3.Connection:
     """Возвращает подключение к SQLite3 с включёнными внешними ключами.
 
@@ -27,7 +31,7 @@ def _get_connection(db_path: Path = _DEFAULT_DB) -> sqlite3.Connection:
     conn = sqlite3.connect(str(db_path))
     conn.row_factory = sqlite3.Row
     # встроенный LOWER в SQLite не меняет регистр кириллицы
-    conn.create_function("pylower", 1, str.lower, deterministic=True)
+    conn.create_function("norm", 1, _normalize, deterministic=True)
     conn.execute("PRAGMA foreign_keys = ON")
     return conn
 
@@ -285,7 +289,7 @@ def get_word_contexts(word: str, db_path: Path = _DEFAULT_DB) -> list[dict]:
                   w.resolved_meaning, d.filename
            FROM words w
            JOIN documents d ON d.id = w.doc_id
-           WHERE pylower(w.surface_form) = pylower(?)""",
+           WHERE norm(w.surface_form) = norm(?)""",
         (word,),
     ).fetchall()
     conn.close()
@@ -314,9 +318,9 @@ def search_by_lemma(lemma: str, db_path: Path = _DEFAULT_DB) -> list[dict]:
                   w.frequency_pct, w.resolved_meaning, d.filename
            FROM words w
            JOIN documents d ON d.id = w.doc_id
-           WHERE w.lemma LIKE ?
+           WHERE norm(w.lemma) LIKE ?
            ORDER BY w.frequency DESC""",
-        (f"%{lemma.lower()}%",),
+        (f"%{_normalize(lemma)}%",),
     ).fetchall()
     conn.close()
     return [dict(r) for r in rows]

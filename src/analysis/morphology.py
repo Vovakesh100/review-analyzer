@@ -29,16 +29,23 @@ try:
     from nltk.stem import WordNetLemmatizer
     from nltk.corpus import stopwords as nltk_stopwords
 
-    # Скачиваем только отсутствующие словари
-    for _path in ("taggers/averaged_perceptron_tagger_eng",
-                  "corpora/wordnet", "corpora/stopwords"):
-        try:
-            nltk.data.find(_path)
-        except LookupError:
-            try:
-                nltk.download(_path.split("/")[1], quiet=True)
-            except Exception:
-                pass
+    def _ensure_nltk_data() -> None:
+        """Скачивает только отсутствующие словари (они бывают и в zip)."""
+        for path in ("taggers/averaged_perceptron_tagger_eng",
+                     "corpora/wordnet", "corpora/stopwords"):
+            for candidate in (path, path + ".zip"):
+                try:
+                    nltk.data.find(candidate)
+                    break
+                except LookupError:
+                    pass
+            else:
+                try:
+                    nltk.download(path.split("/")[1], quiet=True)
+                except Exception:
+                    pass
+
+    _ensure_nltk_data()
 
     _LEMMATIZER_EN = WordNetLemmatizer()
     try:
@@ -287,8 +294,8 @@ def _resolve_homonym(word: str, parses: list, left: list[str],
     prepositions = {"из", "от", "для", "без", "со", "до", "по", "при",
                     "через", "над", "под", "за", "об", "на", "в", "с"}
 
-    # Эвристика 1: предлог перед словом → существительное
-    if any(w in prepositions for w in before):
+    # Эвристика 1: предлог прямо перед словом → существительное
+    if before and before[-1] in prepositions:
         noun_variants = [(l, p, s) for l, p, s in variants if p == "NOUN"]
         if noun_variants:
             lemma, pos, _ = max(noun_variants, key=lambda x: x[2])
