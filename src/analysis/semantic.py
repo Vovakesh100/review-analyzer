@@ -11,7 +11,7 @@ class SemanticAnalyzer:
     """
     Семантический анализ выбранных слов. Все три режима — бесплатные.
 
-      [1] pymorphy2     — морфология (часть речи, начальная форма) + конкорданс
+      [1] pymorphy3     — морфология (часть речи, начальная форма) + конкорданс
                           Работает полностью офлайн
       [2] Word2Vec      — похожие по значению слова (gensim)
                           Обучается прямо на твоих текстах, офлайн
@@ -37,15 +37,15 @@ class SemanticAnalyzer:
 
     # ── Инициализация модулей ─────────────────────────────────────────────
 
-    def _load_pymorphy2(self) -> bool:
+    def _load_pymorphy(self) -> bool:
         if self._morph is not None:
             return True
         try:
-            import pymorphy2
-            self._morph = pymorphy2.MorphAnalyzer()
+            import pymorphy3
+            self._morph = pymorphy3.MorphAnalyzer()
             return True
         except ImportError:
-            print("  pymorphy2 не установлен: venv/bin/pip install pymorphy2")
+            print("  pymorphy3 не установлен: venv/bin/pip install pymorphy3")
             return False
 
     def _load_word2vec(self) -> bool:
@@ -114,18 +114,18 @@ class SemanticAnalyzer:
 
         return result
 
-    # ── Режим 1: pymorphy2 ────────────────────────────────────────────────
+    # ── Режим 1: pymorphy3 ────────────────────────────────────────────────
 
     def analyze_morphology(self, word: str) -> None:
         info = self._base_info(word)
         self._print_base(info)
 
-        if not self._load_pymorphy2():
+        if not self._load_pymorphy():
             return
 
         parsed = self._morph.parse(info['word'])[0]
         pos = str(parsed.tag.POS)
-        print(f"\n  Морфология (pymorphy2):")
+        print(f"\n  Морфология (pymorphy3):")
         print(f"    Начальная форма : {parsed.normal_form}")
         print(f"    Часть речи      : {self._POS_NAMES.get(pos, pos or '—')}")
         print(f"    Грамматика      : {parsed.tag}")
@@ -156,16 +156,16 @@ class SemanticAnalyzer:
     def analyze_wiktionary(self, word: str) -> None:
         """
         Ищет определение слова в Русском Викисловаре через MediaWiki API.
-        При недоступности сети — использует pymorphy2 как запасной вариант.
+        При недоступности сети — использует pymorphy3 как запасной вариант.
         """
         info = self._base_info(word)
         self._print_base(info)
 
         word_lower = info['word']
 
-        # Нормализуем слово через pymorphy2 для корректного поиска в Викисловаре
+        # Нормализуем слово через pymorphy3 для корректного поиска в Викисловаре
         search_word = word_lower
-        if self._load_pymorphy2():
+        if self._load_pymorphy():
             normal = self._morph.parse(word_lower)[0].normal_form
             if normal != word_lower:
                 search_word = normal
@@ -206,7 +206,7 @@ class SemanticAnalyzer:
                 self._wiktionary_fallback(word_lower)
 
         except (urllib.error.URLError, OSError):
-            print("  Нет подключения к интернету — использую pymorphy2 как запасной вариант")
+            print("  Нет подключения к интернету — использую pymorphy3 как запасной вариант")
             self._wiktionary_fallback(word_lower)
         except urllib.error.HTTPError as e:
             print(f"  Ошибка запроса: HTTP {e.code}")
@@ -241,12 +241,12 @@ class SemanticAnalyzer:
         return definitions
 
     def _wiktionary_fallback(self, word: str) -> None:
-        """Запасной вариант: морфологический анализ через pymorphy2."""
-        if not self._load_pymorphy2():
+        """Запасной вариант: морфологический анализ через pymorphy3."""
+        if not self._load_pymorphy():
             return
         parsed = self._morph.parse(word)[0]
         pos = str(parsed.tag.POS)
-        print(f"\n  Морфология (pymorphy2, запасной вариант):")
+        print(f"\n  Морфология (pymorphy3, запасной вариант):")
         print(f"    Начальная форма : {parsed.normal_form}")
         print(f"    Часть речи      : {self._POS_NAMES.get(pos, pos or '—')}")
         print(f"    Грамматика      : {parsed.tag}")
@@ -256,7 +256,7 @@ class SemanticAnalyzer:
 
     def analyze_all(self, word: str) -> None:
         print(f"\n  {'─' * 60}")
-        print(f"  [1] МОРФОЛОГИЯ (pymorphy2)")
+        print(f"  [1] МОРФОЛОГИЯ (pymorphy3)")
         self.analyze_morphology(word)
 
         print(f"\n  {'─' * 60}")
@@ -296,7 +296,7 @@ class SemanticAnalyzer:
         print(f"{'СЕМАНТИЧЕСКИЙ АНАЛИЗ СЛОВ':^70}")
         print(f"{'=' * 70}")
         print(f"  Все режимы бесплатны:")
-        print(f"    [1] pymorphy2   — морфология + конкорданс  (офлайн)")
+        print(f"    [1] pymorphy3   — морфология + конкорданс  (офлайн)")
         print(f"    [2] Word2Vec    — похожие слова             (офлайн)")
         print(f"    [3] Wiktionary  — определение из Викисловаря (нужен интернет)")
         print(f"    [4] Все три режима сразу")
@@ -309,7 +309,7 @@ class SemanticAnalyzer:
             '4': self.analyze_all,
         }
         mode_names = {
-            '1': 'pymorphy2',
+            '1': 'pymorphy3',
             '2': 'Word2Vec',
             '3': 'Wiktionary',
             '4': 'все три режима',
