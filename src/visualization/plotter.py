@@ -19,21 +19,16 @@ class Plotter:
     @staticmethod
     def create_pos_chart(pos_dist: Dict[str, int],
                          filename: str = "pos_distribution.png") -> Path:
-        """Круговая диаграмма частей речи; доли меньше 2% — в «Прочие»"""
+        """Доли частей речи: столбцы, чтобы подписи малых долей не слипались"""
         total = sum(pos_dist.values())
-        labels, values, other = [], [], 0
-        for pos, count in sorted(pos_dist.items(), key=lambda x: -x[1]):
-            if count / total < 0.02:
-                other += count
-            else:
-                labels.append(Plotter.POS_NAMES.get(pos, pos))
-                values.append(count)
-        if other:
-            labels.append("Прочие")
-            values.append(other)
+        items = sorted(pos_dist.items(), key=lambda x: x[1])
+        labels = [Plotter.POS_NAMES.get(pos, pos) for pos, _ in items]
+        values = [count * 100 / total for _, count in items]
 
-        plt.figure(figsize=(9, 9))
-        plt.pie(values, labels=labels, autopct="%1.1f%%", startangle=90)
+        plt.figure(figsize=(10, 6))
+        bars = plt.barh(labels, values, color="steelblue")
+        plt.bar_label(bars, fmt="%.1f%%", padding=3)
+        plt.xlabel("Доля слов (%)")
         plt.title("Распределение частей речи", fontsize=14, fontweight="bold")
         output_path = CHARTS_DIR / filename
         plt.savefig(output_path, dpi=150, bbox_inches="tight")
