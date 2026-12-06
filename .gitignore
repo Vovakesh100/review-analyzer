@@ -1,0 +1,11 @@
+venv/
+.venv/
+.idea/
+.claude/
+__pycache__/
+.pytest_cache/
+.DS_Store
+data/output/
+data/storage/
+data/input/rst.txt
+data/Жили.txt
