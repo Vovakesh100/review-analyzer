@@ -36,6 +36,6 @@ def test_only_the_adjacent_preposition_makes_a_noun():
 def test_search_treats_yo_as_ye(tmp_path):
     db = tmp_path / "t.db"
     r = m.analyze("Пес лает")
-    storage.save_document("a", {}, r.tokens, r.bigrams, r.trigrams, r.homonyms, db_path=db)
+    storage.save_document("a", {}, r.tokens, db_path=db)
     assert storage.search_by_lemma("пес", db_path=db)
     assert storage.get_word_contexts("пёс", db_path=db)

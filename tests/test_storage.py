@@ -1,10 +1,12 @@
+import sqlite3
+
 from src.analysis.morphology import analyze
 from src.core import storage
 
 
 def _save(db, name, text):
     r = analyze(text)
-    storage.save_document(name, {}, r.tokens, r.bigrams, r.trigrams, r.homonyms, db_path=db)
+    storage.save_document(name, {}, r.tokens, db_path=db)
 
 
 def test_frequency_is_a_count(tmp_path):
@@ -26,3 +28,12 @@ def test_resave_replaces(tmp_path):
     _save(db, "a", "кот")
     _save(db, "a", "кот")
     assert storage.get_top_words(db_path=db)[0]["freq"] == 1
+
+
+def test_only_queried_data_is_stored(tmp_path):
+    db = tmp_path / "t.db"
+    storage.save_document("a", {}, analyze("кот спит").tokens, db_path=db)
+    conn = sqlite3.connect(db)
+    tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    conn.close()
+    assert tables - {"sqlite_sequence"} == {"documents", "words"}
