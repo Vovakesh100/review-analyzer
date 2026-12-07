@@ -1,10 +1,9 @@
-import matplotlib.pyplot as plt
-import matplotlib.gridspec as gridspec
-import numpy as np
-from typing import Dict, List, Tuple, Optional
 from pathlib import Path
 
-from src.core.config import CHARTS_DIR, TOP_N
+import matplotlib.pyplot as plt
+import numpy as np
+
+from src.core.config import CHARTS_DIR
 
 
 class Plotter:
@@ -17,7 +16,7 @@ class Plotter:
     }
 
     @staticmethod
-    def create_pos_chart(pos_dist: Dict[str, int],
+    def create_pos_chart(pos_dist: dict[str, int],
                          filename: str = "pos_distribution.png") -> Path:
         """Доли частей речи: столбцы, чтобы подписи малых долей не слипались"""
         total = sum(pos_dist.values())
@@ -43,7 +42,7 @@ class Plotter:
     # ─── Существующие диаграммы ───────────────────────────────────────────
 
     @staticmethod
-    def create_top_n_chart(top_n: List[Tuple[str, float]],
+    def create_top_n_chart(top_n: list[tuple[str, float]],
                            filename: str = "top_10_frequency.png") -> Path:
         """Столбчатая диаграмма топ-N символов"""
         chars = [Plotter._display_char(c) for c, _ in top_n]
@@ -67,8 +66,8 @@ class Plotter:
         return output_path
 
     @staticmethod
-    def create_others_chart(others: List[Tuple[str, float]],
-                            filename: str = "others_frequency.png") -> Optional[Path]:
+    def create_others_chart(others: list[tuple[str, float]],
+                            filename: str = "others_frequency.png") -> Path | None:
         """Столбчатая диаграмма остальных символов"""
         if not others:
             return None
@@ -95,8 +94,8 @@ class Plotter:
         return output_path
 
     @staticmethod
-    def create_comparison_chart(top_n: List[Tuple[str, float]],
-                                others: List[Tuple[str, float]],
+    def create_comparison_chart(top_n: list[tuple[str, float]],
+                                others: list[tuple[str, float]],
                                 filename: str = "comparison_chart.png") -> Path:
         """Круговая диаграмма: топ-N vs остальные"""
         top_total = sum(f for _, f in top_n)
@@ -123,7 +122,7 @@ class Plotter:
     # ─── Новые диаграммы ──────────────────────────────────────────────────
 
     @staticmethod
-    def create_bigram_heatmap(chars: List[str], matrix: np.ndarray,
+    def create_bigram_heatmap(chars: list[str], matrix: np.ndarray,
                               filename: str = "bigram_heatmap.png") -> Path:
         """
         Тепловая карта биграмм: строка — текущий символ, столбец — следующий.
@@ -153,8 +152,8 @@ class Plotter:
         return output_path
 
     @staticmethod
-    def create_per_file_comparison(per_file_data: Dict[str, List[Tuple[str, float]]],
-                                   filename: str = "per_file_comparison.png") -> Path:
+    def create_per_file_comparison(per_file_data: dict[str, list[tuple[str, float]]],
+                                   filename: str = "per_file_comparison.png") -> Path | None:
         """
         Сравнение топ-N символов по каждому файлу отдельно.
         Каждый файл — отдельный subplot.
@@ -205,8 +204,8 @@ class Plotter:
         return output_path
 
     @staticmethod
-    def create_word_frequency_chart(top_words: List[Tuple[str, float]],
-                                    filename: str = "word_frequency.png") -> Path:
+    def create_word_frequency_chart(top_words: list[tuple[str, float]],
+                                    filename: str = "word_frequency.png") -> Path | None:
         """Горизонтальная столбчатая диаграмма топ-N слов"""
         if not top_words:
             return None
@@ -220,7 +219,7 @@ class Plotter:
         plt.title(f'Топ-{len(top_words)} наиболее частых слов', fontsize=14, fontweight='bold')
         plt.grid(axis='x', alpha=0.3, linestyle='--')
 
-        for bar, v in zip(bars, values):
+        for bar, v in zip(bars, values, strict=True):
             plt.text(v + 0.02, bar.get_y() + bar.get_height() / 2,
                      f'{v:.2f}%', va='center', fontsize=9)
 

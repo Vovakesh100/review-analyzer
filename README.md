@@ -1,5 +1,7 @@
 # Russian Text Analyzer
 
+[![CI](https://github.com/Vovakesh100/russian-text-analyzer/actions/workflows/ci.yml/badge.svg)](https://github.com/Vovakesh100/russian-text-analyzer/actions/workflows/ci.yml)
+
 [Русская версия](#анализатор-русского-текста)
 
 A Python command-line tool that collects text statistics, tags Russian words with parts of speech
@@ -63,9 +65,12 @@ That is 1 document and 404 words; each row shows a word, its count and its share
 
 ![Parts of speech in "Kolobok"](docs/images/pos_distribution.png)
 
-## Tests
+## Checks
 
 ```bash
+.venv/bin/pip install -r requirements-dev.txt
+.venv/bin/ruff check .
+.venv/bin/mypy
 .venv/bin/python -m pytest -q
 ```
 
@@ -134,9 +139,12 @@ python3 -m venv .venv
 
 ![Части речи в «Колобке»](docs/images/pos_distribution.png)
 
-### Тесты
+### Проверки
 
 ```bash
+.venv/bin/pip install -r requirements-dev.txt
+.venv/bin/ruff check .
+.venv/bin/mypy
 .venv/bin/python -m pytest -q
 ```
 

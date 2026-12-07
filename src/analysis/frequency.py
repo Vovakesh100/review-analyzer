@@ -1,4 +1,4 @@
-from typing import Dict, Tuple, List
+
 from .char_stats import CharStats
 
 
@@ -8,9 +8,9 @@ class FrequencyAnalyzer:
     def __init__(self, stats: CharStats):
         self.stats = stats
 
-    def calculate_frequencies(self) -> Dict[str, float]:
+    def calculate_frequencies(self) -> dict[str, float]:
         """Рассчитать частоту каждого символа в процентах"""
-        frequencies = {}
+        frequencies: dict[str, float] = {}
         total = self.stats.total_chars
 
         if total == 0:
@@ -21,12 +21,14 @@ class FrequencyAnalyzer:
 
         return frequencies
 
-    def get_sorted_frequencies(self) -> List[Tuple[str, float]]:
+    def get_sorted_frequencies(self) -> list[tuple[str, float]]:
         """Получить отсортированный список по частоте"""
         freq = self.calculate_frequencies()
         return sorted(freq.items(), key=lambda x: x[1], reverse=True)
 
-    def split_top_and_others(self, top_n: int = 10) -> Tuple[List[Tuple[str, float]], List[Tuple[str, float]]]:
+    def split_top_and_others(
+        self, top_n: int = 10
+    ) -> tuple[list[tuple[str, float]], list[tuple[str, float]]]:
         """
         Разделить частоты на топ-N и остальные
         Возвращает кортеж: (top_n_list, others_list)
@@ -39,12 +41,12 @@ class FrequencyAnalyzer:
 
         return top_list, others_list
 
-    def filter_by_threshold(self, threshold: float = 0.01) -> Dict[str, float]:
+    def filter_by_threshold(self, threshold: float = 0.01) -> dict[str, float]:
         """Фильтрация по порогу"""
         freq = self.calculate_frequencies()
         return {k: v for k, v in freq.items() if v >= threshold}
 
-    def get_summary(self, top_n: int = 10) -> Dict:
+    def get_summary(self, top_n: int = 10) -> dict:
         """Получить сводную статистику"""
         # Получаем разделенные данные
         top_list, others_list = self.split_top_and_others(top_n)

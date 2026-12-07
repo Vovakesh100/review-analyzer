@@ -9,3 +9,5 @@ data/output/
 data/storage/
 data/input/rst.txt
 data/Жили.txt
+.ruff_cache/
+.mypy_cache/

@@ -17,7 +17,11 @@ def test_zipped_nltk_data_is_not_downloaded_again(monkeypatch):
     assert calls == []
 
 
-@pytest.mark.parametrize("content", ["id;text\n1;кот, спит\n", "id,Text\n1,\"кот, спит\"\n", "id, text\n1,\"кот, спит\"\n"])
+@pytest.mark.parametrize("content", [
+    "id;text\n1;кот, спит\n",
+    "id,Text\n1,\"кот, спит\"\n",
+    "id, text\n1,\"кот, спит\"\n",
+])
 def test_csv_from_excel(tmp_path, content):
     p = tmp_path / "a.csv"
     p.write_text(content, encoding="utf-8-sig")
