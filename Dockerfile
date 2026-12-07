@@ -1,19 +1,21 @@
 FROM python:3.13-slim
 
-ENV NLTK_DATA=/usr/local/share/nltk_data MPLCONFIGDIR=/tmp/matplotlib PYTHONDONTWRITEBYTECODE=1
+ENV NLTK_DATA=/usr/local/share/nltk_data HF_HOME=/usr/local/share/huggingface PYTHONDONTWRITEBYTECODE=1
 WORKDIR /app
 
+# сборка torch только для процессора: версия по умолчанию тянет гигабайты библиотек для видеокарт
+RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY src ./src
-COPY data/input/kolobok.txt data/input/
-# импорт модуля скачивает словари nltk: так они попадают в образ, а не качаются при каждом запуске
-# без заранее созданной папки nltk не находит, куда сохранять; вторая команда падает, если словарей нет
+COPY review_analyzer ./review_analyzer
+COPY data/sample_reviews.csv data/
+# словари nltk и модель скачиваются при сборке, чтобы запуск не зависел от интернета
 RUN mkdir -p "$NLTK_DATA" \
-    && python -c "import src.analysis.morphology" \
-    && python -c "import nltk; assert nltk.pos_tag(['cats']); from nltk.corpus import wordnet; assert wordnet.synsets('cat')" \
+    && python -c "import review_analyzer.morphology; from review_analyzer.sentiment import classify; classify(['тест'])" \
+    && python -c "import nltk; from nltk.corpus import wordnet; assert wordnet.synsets('cat')" \
     && chown -R 1000:1000 data
+ENV HF_HUB_OFFLINE=1
 
 USER 1000
-ENTRYPOINT ["python", "-m", "src.main"]
+ENTRYPOINT ["python", "-m", "review_analyzer"]

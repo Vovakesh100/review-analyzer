@@ -8,7 +8,7 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
 
     steps:
       - uses: actions/checkout@v4
@@ -20,7 +20,9 @@ jobs:
           cache-dependency-path: requirements*.txt
 
       - name: Install dependencies
-        run: pip install -r requirements-dev.txt
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements-dev.txt
 
       - name: Lint
         run: ruff check .
@@ -33,7 +35,7 @@ jobs:
 
   docker:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
 
     steps:
       - uses: actions/checkout@v4
@@ -41,5 +43,5 @@ jobs:
       - name: Build image
         run: docker build -t analyzer .
 
-      - name: Analyze the sample text
-        run: echo n | docker run -i --rm analyzer
+      - name: Analyze the sample reviews with the real model
+        run: docker run --rm analyzer data/sample_reviews.csv

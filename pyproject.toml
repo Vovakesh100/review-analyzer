@@ -6,9 +6,10 @@ target-version = "py310"
 select = ["E", "F", "W", "I", "B", "UP"]
 
 [tool.mypy]
-files = ["src"]
+files = ["review_analyzer"]
 python_version = "3.13"
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]

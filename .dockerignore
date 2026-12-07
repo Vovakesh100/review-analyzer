@@ -1,5 +1,5 @@
 *
 !requirements.txt
-!src
-!data/input/kolobok.txt
+!review_analyzer
+!data/sample_reviews.csv
 **/__pycache__
