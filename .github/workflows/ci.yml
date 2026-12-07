@@ -45,3 +45,10 @@ jobs:
 
       - name: Analyze the sample reviews with the real model
         run: docker run --rm analyzer data/sample_reviews.csv
+
+      - name: Upload the sample file to the web page
+        run: |
+          docker run -d --name web -p 8000:8000 --entrypoint python analyzer \
+            -m uvicorn review_analyzer.web:app --host 0.0.0.0
+          curl --retry 30 --retry-delay 2 --retry-all-errors -sf http://localhost:8000/ > /dev/null
+          curl -sf -F file=@data/sample_reviews.csv http://localhost:8000/analyze | grep -q "Всего: 24"

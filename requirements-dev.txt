@@ -1,4 +1,5 @@
 -r requirements.txt
 pytest>=7
+httpx
 ruff==0.17.6
 mypy==2.4.1
