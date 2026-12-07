@@ -25,7 +25,7 @@ class Provider:
 
 PROVIDERS = (
     Provider('Gemini', 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
-             'GEMINI_API_KEY', 'GEMINI_MODEL', 'gemini-3.8-flash'),
+             'GEMINI_API_KEY', 'GEMINI_MODEL', 'gemini-3.5-flash-lite'),
     Provider('Groq', 'https://api.groq.com/openai/v1/chat/completions',
              'GROQ_API_KEY', 'GROQ_MODEL', 'openai/gpt-oss-120b'),
     Provider('OpenRouter', 'https://openrouter.ai/api/v1/chat/completions',
