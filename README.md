@@ -7,7 +7,9 @@ using a small model that runs on an ordinary CPU, and lists what people complain
 Built from [russian-text-analyzer](https://github.com/Vovakesh100/russian-text-analyzer).
 The program's output is in Russian. All sample data is synthetic.
 
-[Как это устроено (по-русски)](docs/design.md)
+[Как это устроено (по-русски)](docs/how-it-works.ru.md)
+
+![Report for the sample reviews](docs/images/report.png)
 
 ## Run
 
@@ -27,6 +29,16 @@ python3 -m venv .venv
 
 The CSV needs a header row. The `text`, `review`, `content`, `body`, `отзыв` or `текст` column is read,
 otherwise the first one. `--html report.html` saves a page with charts; `--history` lists earlier runs.
+
+## Web page
+
+```bash
+.venv/bin/python -m uvicorn review_analyzer.web:app
+```
+
+Open http://127.0.0.1:8000 and upload a CSV file (up to 500 reviews, 1 MB). Nothing is stored.
+With Docker: `docker compose up web`. The summary checkbox appears only with `ENABLE_WEB_SUMMARY=1`,
+so that visitors of a public page cannot spend your quota.
 
 ## Summary by a language model (optional)
 

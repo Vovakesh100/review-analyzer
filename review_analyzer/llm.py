@@ -3,6 +3,7 @@
 Все три принимают запросы в одном формате (как у OpenAI), поэтому код общий.
 """
 
+import http.client
 import json
 import os
 import ssl
@@ -77,13 +78,14 @@ def summarize(negative_reviews: list[str]) -> tuple[str, str]:
     reviews = '\n'.join('- ' + ' '.join(r.split())[:MAX_CHARS] for r in negative_reviews[:MAX_REVIEWS])
     failures = []
     for provider in PROVIDERS:
-        key = os.environ.get(provider.key_name)
+        # лишний перенос строки сломал бы запрос, а сообщение об ошибке показало бы ключ
+        key = os.environ.get(provider.key_name, '').strip()
         if not key:
             continue
         try:
             return provider.name, _ask(provider, key, reviews)
         # сеть, отказ сервера и неожиданный ответ — повод идти к следующему
-        except (OSError, ValueError, KeyError, IndexError, TypeError) as e:
+        except (OSError, http.client.HTTPException, ValueError, KeyError, IndexError, TypeError) as e:
             failures.append(f'{provider.name}: {e}')
     if failures:
         raise LLMError('; '.join(failures))

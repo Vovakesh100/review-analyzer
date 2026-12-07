@@ -4,3 +4,6 @@ pymorphy3>=2.0
 pymorphy3-dicts-ru
 nltk>=3.8
 certifi
+fastapi>=0.110
+uvicorn
+python-multipart

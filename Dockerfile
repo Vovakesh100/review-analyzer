@@ -18,4 +18,5 @@ RUN mkdir -p "$NLTK_DATA" \
 ENV HF_HUB_OFFLINE=1
 
 USER 1000
+EXPOSE 8000
 ENTRYPOINT ["python", "-m", "review_analyzer"]

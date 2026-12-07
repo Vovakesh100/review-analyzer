@@ -1,3 +1,4 @@
+import http.client
 import io
 import json
 import urllib.error
@@ -98,3 +99,21 @@ def test_cli_keeps_working_without_keys(tmp_path, monkeypatch, capsys):
     main(["r.csv", "--summary", "--db", "h.db"])
     out = capsys.readouterr().out
     assert "Пересказ не получен" in out and "упаковка: 1" in out
+
+
+def test_broken_connection_is_not_a_crash(monkeypatch):
+    def fake(request):
+        raise http.client.IncompleteRead(b"")
+
+    monkeypatch.setenv("GEMINI_API_KEY", "k")
+    monkeypatch.setattr(llm, "_open", fake)
+    with pytest.raises(llm.LLMError, match="Gemini"):
+        llm.summarize(["Плохо"])
+
+
+def test_key_is_trimmed(monkeypatch):
+    seen = []
+    monkeypatch.setenv("GEMINI_API_KEY", "  secret\n")
+    monkeypatch.setattr(llm, "_open", lambda r: seen.append(r) or answer("ок"))
+    llm.summarize(["Плохо"])
+    assert seen[0].get_header("Authorization") == "Bearer secret"
