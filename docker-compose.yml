@@ -1,0 +1,5 @@
+services:
+  analyzer:
+    build: .
+    volumes:
+      - ./data:/app/data

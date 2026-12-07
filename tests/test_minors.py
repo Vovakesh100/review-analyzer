@@ -10,7 +10,7 @@ from src.main import main
 def _db(tmp_path):
     db = tmp_path / "t.db"
     r = analyze("Коты спят")
-    storage.save_document("a", {}, r.tokens, r.bigrams, r.trigrams, r.homonyms, db_path=db)
+    storage.save_document("a", {}, r.tokens, db_path=db)
     return db
 
 

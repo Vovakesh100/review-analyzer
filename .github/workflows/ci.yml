@@ -30,3 +30,16 @@ jobs:
 
       - name: Tests
         run: python -m pytest -q
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image
+        run: docker build -t analyzer .
+
+      - name: Analyze the sample text
+        run: echo n | docker run -i --rm analyzer

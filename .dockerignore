@@ -1,0 +1,5 @@
+*
+!requirements.txt
+!src
+!data/input/kolobok.txt
+**/__pycache__

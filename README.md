@@ -27,6 +27,14 @@ python3 -m venv .venv
 
 On the first run `nltk` downloads its English data.
 
+## Run with Docker
+
+```bash
+docker compose run --rm analyzer
+```
+
+Files are read from `data/input/`; results appear in `data/output/`. Flags go after `analyzer`.
+
 ## Usage
 Put `.txt`, `.json` or `.csv` files into `data/input/` (a sample, `kolobok.txt`, is already there) and run:
 
@@ -102,6 +110,14 @@ python3 -m venv .venv
 ```
 
 При первом запуске `nltk` скачает английские словари.
+
+### Запуск в Docker
+
+```bash
+docker compose run --rm analyzer
+```
+
+Файлы берутся из `data/input/`, результаты появляются в `data/output/`. Флаги пишутся после `analyzer`.
 
 ### Запуск
 Положите файлы `.txt`, `.json` или `.csv` в `data/input/` (там уже лежит пример `kolobok.txt`) и выполните:

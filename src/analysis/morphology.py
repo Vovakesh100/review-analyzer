@@ -129,8 +129,6 @@ class AnalysisResult:
     total_sentences: int
     top_words: list[tuple[str, float]]      # (лемма, частота %)
     pos_distribution: dict[str, int]
-    bigrams: list[tuple[tuple[str, str], int]]
-    trigrams: list[tuple[tuple[str, str, str], int]]
     homonyms: list[Token]               # Токены с разрешёнными омонимами
 
 
@@ -452,26 +450,6 @@ def analyze(text: str, include_stopwords: bool = False, top_n: int = 10) -> Anal
         if not t.is_punctuation and t.lang not in ("num", "punct")
     )
 
-    # N-граммы по леммам (без стоп-слов, если не задано иное)
-    ngram_lemmas = [
-        t.lemma for t in tokens
-        if not t.is_punctuation and t.lang not in ("num", "punct")
-        and (include_stopwords or not t.is_stopword)
-    ]
-
-    bigrams_raw = Counter(
-        (ngram_lemmas[i], ngram_lemmas[i + 1])
-        for i in range(len(ngram_lemmas) - 1)
-    )
-    trigrams_raw = Counter(
-        (ngram_lemmas[i], ngram_lemmas[i + 1], ngram_lemmas[i + 2])
-        for i in range(len(ngram_lemmas) - 2)
-    )
-
-    bigrams = bigrams_raw.most_common(20)
-    trigrams = trigrams_raw.most_common(20)
-
-    # Омонимы с разрешёнными значениями
     homonyms = [t for t in tokens if t.resolved_meaning]
 
     return AnalysisResult(
@@ -482,7 +460,5 @@ def analyze(text: str, include_stopwords: bool = False, top_n: int = 10) -> Anal
         total_sentences=total_sentences,
         top_words=top_words,
         pos_distribution=dict(pos_dist),
-        bigrams=bigrams,
-        trigrams=trigrams,
         homonyms=homonyms,
     )

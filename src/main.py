@@ -151,7 +151,7 @@ def _save_morphology(texts: dict[str, str], top_n: int, db_path: Path) -> Counte
             {'created_at': datetime.now().isoformat(timespec='seconds'),
              'total_words': result.total_words, 'unique_words': result.unique_words,
              'total_chars': result.total_chars, 'total_sentences': result.total_sentences},
-            result.tokens, result.bigrams, result.trigrams, result.homonyms,
+            result.tokens,
             db_path=db_path,
         )
         print(f'  - {filename}: неоднозначных слов разобрано: {len(result.homonyms):,}')

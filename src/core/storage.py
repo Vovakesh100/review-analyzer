@@ -1,7 +1,6 @@
 """Модуль работы с базой данных SQLite3.
 
-Хранит документы, токены, последовательности (биграммы/триграммы)
-и разрешённые значения омонимов.
+Хранит документы и токены.
 """
 
 import json
@@ -72,25 +71,6 @@ def init_db(db_path: Path = _DEFAULT_DB) -> None:
                 resolved_meaning TEXT NOT NULL DEFAULT ''
             );
 
-            CREATE TABLE IF NOT EXISTS sequences (
-                id           INTEGER PRIMARY KEY AUTOINCREMENT,
-                doc_id       INTEGER NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
-                sequence_type TEXT NOT NULL,
-                tokens        TEXT NOT NULL DEFAULT '[]',
-                lemmas        TEXT NOT NULL DEFAULT '[]',
-                frequency     INTEGER NOT NULL DEFAULT 0
-            );
-
-            CREATE TABLE IF NOT EXISTS word_meanings (
-                id               INTEGER PRIMARY KEY AUTOINCREMENT,
-                doc_id           INTEGER NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
-                surface          TEXT NOT NULL,
-                lemma            TEXT NOT NULL,
-                resolved_pos     TEXT NOT NULL,
-                resolved_meaning TEXT NOT NULL,
-                context_window   TEXT NOT NULL DEFAULT '[]'
-            );
-
             CREATE INDEX IF NOT EXISTS idx_words_lemma  ON words(lemma);
             CREATE INDEX IF NOT EXISTS idx_words_doc    ON words(doc_id);
             CREATE INDEX IF NOT EXISTS idx_words_pos    ON words(pos);
@@ -102,9 +82,6 @@ def save_document(
     filename: str,
     stats: dict[str, Any],
     tokens: list[Any],
-    bigrams: list[tuple],
-    trigrams: list[tuple],
-    homonyms: list[Any],
     db_path: Path = _DEFAULT_DB,
 ) -> int:
     """Сохраняет документ и все его токены в БД.
@@ -117,9 +94,6 @@ def save_document(
         stats: Словарь с полями total_words, unique_words, total_chars,
                total_sentences, created_at.
         tokens: Список объектов Token из analyzer.py.
-        bigrams: Список ((w1, w2), count).
-        trigrams: Список ((w1, w2, w3), count).
-        homonyms: Список токенов с разрешёнными значениями.
         db_path: Путь к файлу БД.
 
     Returns:
@@ -187,47 +161,6 @@ def save_document(
                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             word_rows,
         )
-
-        # Вставляем биграммы
-        bigram_rows = [
-            (doc_id, "bigram",
-             json.dumps(list(seq), ensure_ascii=False),
-             json.dumps(list(seq), ensure_ascii=False),
-             cnt)
-            for seq, cnt in bigrams
-        ]
-        conn.executemany(
-            "INSERT INTO sequences (doc_id, sequence_type, tokens, lemmas, frequency) VALUES (?, ?, ?, ?, ?)",
-            bigram_rows,
-        )
-
-        # Вставляем триграммы
-        trigram_rows = [
-            (doc_id, "trigram",
-             json.dumps(list(seq), ensure_ascii=False),
-             json.dumps(list(seq), ensure_ascii=False),
-             cnt)
-            for seq, cnt in trigrams
-        ]
-        conn.executemany(
-            "INSERT INTO sequences (doc_id, sequence_type, tokens, lemmas, frequency) VALUES (?, ?, ?, ?, ?)",
-            trigram_rows,
-        )
-
-        # Вставляем омонимы
-        meaning_rows = [
-            (doc_id, tok.surface, tok.lemma, tok.pos,
-             tok.resolved_meaning,
-             json.dumps(tok.context_window, ensure_ascii=False))
-            for tok in homonyms
-        ]
-        if meaning_rows:
-            conn.executemany(
-                """INSERT INTO word_meanings
-                   (doc_id, surface, lemma, resolved_pos, resolved_meaning, context_window)
-                   VALUES (?, ?, ?, ?, ?, ?)""",
-                meaning_rows,
-            )
 
     conn.close()
     return doc_id
