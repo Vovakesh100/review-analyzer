@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 from . import storage
-from .report import LABELS, build_report
+from .report import LABELS, build_report, to_html
 from .reviews import read_reviews
 from .sentiment import classify
 
@@ -15,6 +15,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog='review_analyzer', description='Анализ отзывов из CSV')
     parser.add_argument('file', type=Path, nargs='?', help='CSV-файл с отзывами')
     parser.add_argument('--db', type=Path, default=Path('data/history.db'), help='файл истории')
+    parser.add_argument('--html', type=Path, metavar='ФАЙЛ', help='сохранить отчёт страницей')
     parser.add_argument('--history', action='store_true', help='показать прошлые разборы')
     args = parser.parse_args(argv)
     if not args.file and not args.history:
@@ -41,6 +42,13 @@ def run(args: argparse.Namespace) -> None:
     print(f'Отзывов: {report.total}')
     for label, name in LABELS.items():
         print(f'  {name}: {report.counts[label]} ({report.counts[label] / report.total:.0%})')
+    if report.complaints:
+        print('Чаще всего в жалобах:')
+        for c in report.complaints:
+            print(f'  {c.word}: {c.count}')
+    if args.html:
+        args.html.write_text(to_html(report, args.file.name), encoding='utf-8')
+        print(f'Отчёт: {args.html}')
 
 
 def main(argv: list[str] | None = None) -> None:
