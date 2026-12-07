@@ -1,3 +1,4 @@
+import codecs
 import csv
 import json
 from pathlib import Path
@@ -23,7 +24,16 @@ class FileHandler:
     @classmethod
     def read_file(cls, file_path: Path) -> str:
         """Прочитать файл, перебирая кодировки пока не найдёт подходящую"""
-        for encoding in cls.ENCODINGS:
+        encodings = cls.ENCODINGS
+        try:
+            with open(file_path, 'rb') as f:
+                # «Юникод-текст» из Excel сохраняется в UTF-16; latin-1 прочитал бы его мусором
+                if f.read(2) in (codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE):
+                    encodings = ('utf-16',)
+        except OSError:
+            pass  # ту же ошибку покажет чтение ниже
+
+        for encoding in encodings:
             try:
                 if file_path.suffix == '.json':
                     with open(file_path, 'r', encoding=encoding) as f:

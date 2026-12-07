@@ -1,6 +1,8 @@
 import argparse
 import csv
 import json
+import sqlite3
+import sys
 from collections import Counter
 from datetime import datetime
 from pathlib import Path
@@ -15,6 +17,12 @@ from src.analysis.word_stats import WordStats
 from src.analysis.morphology import analyze
 from src.analysis.semantic import SemanticAnalyzer
 from src.visualization.plotter import Plotter
+
+
+def _non_empty(value: str) -> str:
+    if not value.strip():
+        raise argparse.ArgumentTypeError('пустое значение')
+    return value
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -42,8 +50,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help='Запустить интерактивный семантический анализ слов после основного анализа'
     )
     db = parser.add_argument_group('Запросы к базе (без анализа)')
-    db.add_argument('--search-lemma', metavar='LEMMA', help='Найти слова по начальной форме')
-    db.add_argument('--show-contexts', metavar='WORD', help='Показать соседние слова для каждого вхождения')
+    db.add_argument('--search-lemma', metavar='LEMMA', type=_non_empty, help='Найти слова по начальной форме')
+    db.add_argument('--show-contexts', metavar='WORD', type=_non_empty, help='Показать соседние слова для каждого вхождения')
     db.add_argument('--stats', action='store_true', help='Статистика по всей базе')
     db.add_argument('--list-docs', action='store_true', help='Список документов в базе')
     parser.add_argument('--db', type=Path, default=DB_DIR / 'word_library.db',
@@ -95,6 +103,10 @@ def run_query(args: argparse.Namespace):
 
 def main(argv: list[str] | None = None):
     args = parse_args(argv)
+    try:
+        storage.init_db(args.db)
+    except (sqlite3.Error, OSError) as e:
+        sys.exit(f'Не удаётся открыть базу {args.db}: {e}')
     if args.stats or args.list_docs or args.search_lemma or args.show_contexts:
         run_query(args)
         return
@@ -109,8 +121,11 @@ def main(argv: list[str] | None = None):
     texts = FileHandler.load_all_texts()
 
     if not texts:
-        print('  Файлы не найдены в папке data/input/')
-        print('  Добавьте .txt или .json файлы в эту папку')
+        if FileHandler.get_files():
+            print('  Файлы в data/input/ есть, но текста в них нет')
+        else:
+            print('  Файлы не найдены в папке data/input/')
+            print('  Добавьте .txt, .json или .csv файлы в эту папку')
         return
 
     print(f'  Найдено файлов: {len(texts)}')
@@ -126,7 +141,7 @@ def main(argv: list[str] | None = None):
         stats.process_text(text)
 
     freq_analyzer = FrequencyAnalyzer(stats)
-    summary = freq_analyzer.get_summary()
+    summary = freq_analyzer.get_summary(top_n_count)
     top_chars, others = freq_analyzer.split_top_and_others(top_n_count)
 
     # ── 3. Символьный анализ по отдельным файлам ─────────────────────────

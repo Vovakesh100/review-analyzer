@@ -302,7 +302,7 @@ def get_word_contexts(word: str, db_path: Path = _DEFAULT_DB) -> list[dict]:
 
 
 def search_by_lemma(lemma: str, db_path: Path = _DEFAULT_DB) -> list[dict]:
-    """Ищет токены по лемме (LIKE %lemma%).
+    """Ищет токены по лемме или её части.
 
     Args:
         lemma: Лемма или её часть для поиска.
@@ -318,9 +318,9 @@ def search_by_lemma(lemma: str, db_path: Path = _DEFAULT_DB) -> list[dict]:
                   w.frequency_pct, w.resolved_meaning, d.filename
            FROM words w
            JOIN documents d ON d.id = w.doc_id
-           WHERE norm(w.lemma) LIKE ?
+           WHERE instr(norm(w.lemma), ?) > 0
            ORDER BY w.frequency DESC""",
-        (f"%{_normalize(lemma)}%",),
+        (_normalize(lemma),),
     ).fetchall()
     conn.close()
     return [dict(r) for r in rows]

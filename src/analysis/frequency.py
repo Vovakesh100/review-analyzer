@@ -44,10 +44,10 @@ class FrequencyAnalyzer:
         freq = self.calculate_frequencies()
         return {k: v for k, v in freq.items() if v >= threshold}
 
-    def get_summary(self) -> Dict:
+    def get_summary(self, top_n: int = 10) -> Dict:
         """Получить сводную статистику"""
         # Получаем разделенные данные
-        top_list, others_list = self.split_top_and_others(10)
+        top_list, others_list = self.split_top_and_others(top_n)
 
         return {
             'total_chars': self.stats.total_chars,
