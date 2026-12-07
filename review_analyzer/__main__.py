@@ -1,0 +1,54 @@
+"""Консоль: python -m review_analyzer отзывы.csv"""
+
+import argparse
+import sqlite3
+import sys
+from pathlib import Path
+
+from . import storage
+from .report import LABELS, build_report
+from .reviews import read_reviews
+from .sentiment import classify
+
+
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(prog='review_analyzer', description='Анализ отзывов из CSV')
+    parser.add_argument('file', type=Path, nargs='?', help='CSV-файл с отзывами')
+    parser.add_argument('--db', type=Path, default=Path('data/history.db'), help='файл истории')
+    parser.add_argument('--history', action='store_true', help='показать прошлые разборы')
+    args = parser.parse_args(argv)
+    if not args.file and not args.history:
+        parser.error('укажите CSV-файл или --history')
+    return args
+
+
+def run(args: argparse.Namespace) -> None:
+    if args.history:
+        runs = storage.history(args.db)
+        if not runs:
+            print('История пуста')
+        for run_ in runs:
+            print(f'{run_["created_at"]}  {run_["source"]}: всего {run_["total"]}, '
+                  f'отрицательных {run_["negative"]}, положительных {run_["positive"]}')
+        return
+
+    texts = read_reviews(args.file.read_bytes())
+    if not texts:
+        raise ValueError(f'в файле {args.file} нет отзывов')
+    report = build_report(texts, classify)
+    storage.save(args.db, args.file.name, report)
+
+    print(f'Отзывов: {report.total}')
+    for label, name in LABELS.items():
+        print(f'  {name}: {report.counts[label]} ({report.counts[label] / report.total:.0%})')
+
+
+def main(argv: list[str] | None = None) -> None:
+    try:
+        run(parse_args(argv))
+    except (OSError, ValueError, sqlite3.Error) as e:
+        sys.exit(f'Ошибка: {e}')
+
+
+if __name__ == '__main__':
+    main()

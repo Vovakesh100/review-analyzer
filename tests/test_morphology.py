@@ -1,7 +1,7 @@
 import time
 
-import src.analysis.morphology as m
-from src.analysis.morphology import analyze
+import review_analyzer.morphology as m
+from review_analyzer.morphology import analyze
 
 
 def test_lemma():

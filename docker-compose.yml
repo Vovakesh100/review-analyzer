@@ -3,3 +3,4 @@ services:
     build: .
     volumes:
       - ./data:/app/data
+    command: ["data/sample_reviews.csv"]

@@ -1,8 +1,6 @@
-matplotlib>=3.5
-numpy>=1.21
+torch>=2.4
+transformers>=4.50
 pymorphy3>=2.0
 pymorphy3-dicts-ru
 nltk>=3.8
-gensim>=4.3
 certifi
-pytest>=7
