@@ -28,6 +28,20 @@ python3 -m venv .venv
 The CSV needs a header row. The `text`, `review`, `content`, `body`, `отзыв` or `текст` column is read,
 otherwise the first one. `--html report.html` saves a page with charts; `--history` lists earlier runs.
 
+## Summary by a language model (optional)
+
+`--summary` asks a free-tier model to retell the complaints. Create a key at one or more of
+[Google AI Studio](https://aistudio.google.com/api-keys), [Groq](https://console.groq.com/keys),
+[OpenRouter](https://openrouter.ai/keys), copy `.env.example` to `.env` and paste the key there.
+
+```bash
+.venv/bin/python -m review_analyzer data/sample_reviews.csv --summary
+```
+
+Providers are tried in the order Gemini, Groq, OpenRouter. Only negative reviews are sent
+(at most 50, 500 characters each). Free tiers may use your text to improve their models,
+so do not send personal data.
+
 ## Checks
 
 ```bash

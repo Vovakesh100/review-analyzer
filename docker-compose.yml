@@ -4,3 +4,6 @@ services:
     volumes:
       - ./data:/app/data
     command: ["data/sample_reviews.csv"]
+    env_file:
+      - path: .env
+        required: false
