@@ -148,6 +148,7 @@ def save_document(
             ),
         )
         doc_id = cur.lastrowid
+        assert doc_id is not None  # после INSERT id есть всегда
 
         # Считаем частоту каждой леммы
         from collections import Counter

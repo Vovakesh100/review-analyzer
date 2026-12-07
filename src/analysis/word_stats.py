@@ -1,6 +1,5 @@
 import re
 from collections import Counter
-from typing import List, Tuple, Dict
 
 
 class WordStats:
@@ -23,7 +22,7 @@ class WordStats:
         self.counter.update(words)
         self.total_words += len(words)
 
-    def get_top(self, n: int = 10) -> List[Tuple[str, float]]:
+    def get_top(self, n: int = 10) -> list[tuple[str, float]]:
         """Вернуть топ-N слов с частотой в процентах"""
         if self.total_words == 0:
             return []
@@ -32,7 +31,7 @@ class WordStats:
             for word, count in self.counter.most_common(n)
         ]
 
-    def get_frequencies(self) -> Dict[str, float]:
+    def get_frequencies(self) -> dict[str, float]:
         if self.total_words == 0:
             return {}
         return {

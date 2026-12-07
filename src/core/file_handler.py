@@ -2,7 +2,6 @@ import codecs
 import csv
 import json
 from pathlib import Path
-from typing import List, Dict
 
 from .config import INPUT_DIR
 
@@ -15,8 +14,8 @@ class FileHandler:
     ENCODINGS = ('utf-8-sig', 'cp1251', 'latin-1')
 
     @classmethod
-    def get_files(cls) -> List[Path]:
-        files = []
+    def get_files(cls) -> list[Path]:
+        files: list[Path] = []
         for ext in cls.SUPPORTED_EXTENSIONS:
             files.extend(INPUT_DIR.glob(f"*{ext}"))
         return sorted(files)
@@ -24,7 +23,7 @@ class FileHandler:
     @classmethod
     def read_file(cls, file_path: Path) -> str:
         """Прочитать файл, перебирая кодировки пока не найдёт подходящую"""
-        encodings = cls.ENCODINGS
+        encodings: tuple[str, ...] = cls.ENCODINGS
         try:
             with open(file_path, 'rb') as f:
                 # «Юникод-текст» из Excel сохраняется в UTF-16; latin-1 прочитал бы его мусором
@@ -36,14 +35,14 @@ class FileHandler:
         for encoding in encodings:
             try:
                 if file_path.suffix == '.json':
-                    with open(file_path, 'r', encoding=encoding) as f:
+                    with open(file_path, encoding=encoding) as f:
                         data = json.load(f)
                     return cls._extract_text_from_json(data)
                 elif file_path.suffix == '.csv':
-                    with open(file_path, 'r', encoding=encoding, newline='') as f:
+                    with open(file_path, encoding=encoding, newline='') as f:
                         return cls._extract_text_from_csv(f)
                 else:
-                    with open(file_path, 'r', encoding=encoding) as f:
+                    with open(file_path, encoding=encoding) as f:
                         return f.read()
             except (UnicodeDecodeError, json.JSONDecodeError):
                 continue
@@ -84,7 +83,7 @@ class FileHandler:
         return "\n".join(row[column] for row in reader if row[column])
 
     @classmethod
-    def load_all_texts(cls) -> Dict[str, str]:
+    def load_all_texts(cls) -> dict[str, str]:
         """Загрузить все тексты из папки input"""
         texts = {}
         for file_path in cls.get_files():

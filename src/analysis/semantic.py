@@ -1,10 +1,9 @@
-import os
-import re
 import json
+import re
 import ssl
-import urllib.request
 import urllib.parse
-from typing import Dict, List
+import urllib.request
+from typing import Any
 
 
 class SemanticAnalyzer:
@@ -30,10 +29,10 @@ class SemanticAnalyzer:
         'PRCL': 'частица',           'INTJ': 'междометие',
     }
 
-    def __init__(self, texts: Dict[str, str]):
+    def __init__(self, texts: dict[str, str]):
         self.texts = texts
-        self._morph = None
-        self._w2v = None
+        self._morph: Any = None
+        self._w2v: Any = None
 
     # ── Инициализация модулей ─────────────────────────────────────────────
 
@@ -86,10 +85,10 @@ class SemanticAnalyzer:
 
     # ── Базовый анализ (конкорданс + счёт вхождений) ─────────────────────
 
-    def _base_info(self, word: str) -> Dict:
+    def _base_info(self, word: str) -> dict:
         word_lower = word.lower().strip()
         pattern = re.compile(r'\b' + re.escape(word_lower) + r'\b', re.IGNORECASE)
-        result: Dict = {
+        result: dict = {
             'word': word_lower,
             'occurrences': {},
             'total_count': 0,
@@ -102,7 +101,7 @@ class SemanticAnalyzer:
                 result['occurrences'][filename] = len(matches)
                 result['total_count'] += len(matches)
 
-        for filename, text in self.texts.items():
+        for text in self.texts.values():
             for sent in re.split(r'(?<=[.!?\n])\s*', text):
                 sent = sent.strip()
                 if sent and pattern.search(sent):
@@ -125,7 +124,7 @@ class SemanticAnalyzer:
 
         parsed = self._morph.parse(info['word'])[0]
         pos = str(parsed.tag.POS)
-        print(f"\n  Морфология (pymorphy3):")
+        print("\n  Морфология (pymorphy3):")
         print(f"    Начальная форма : {parsed.normal_form}")
         print(f"    Часть речи      : {self._POS_NAMES.get(pos, pos or '—')}")
         print(f"    Грамматика      : {parsed.tag}")
@@ -146,7 +145,7 @@ class SemanticAnalyzer:
             return
 
         similar = self._w2v.wv.most_similar(word_lower, topn=7)
-        print(f"\n  Похожие слова (Word2Vec):")
+        print("\n  Похожие слова (Word2Vec):")
         for sim_word, score in similar:
             bar = '█' * int(score * 20)
             print(f"    {sim_word:<20} {score:.3f}  {bar}")
@@ -176,7 +175,7 @@ class SemanticAnalyzer:
             f"?action=parse&page={encoded}&prop=wikitext&format=json"
         )
 
-        print(f"\n  Викисловарь (wiktionary.org)...")
+        print("\n  Викисловарь (wiktionary.org)...")
         if search_word != word_lower:
             print(f"  (ищем начальную форму: «{search_word}»)")
         try:
@@ -198,7 +197,7 @@ class SemanticAnalyzer:
             definitions = self._extract_definitions(wikitext)
 
             if definitions:
-                print(f"  Значение:")
+                print("  Значение:")
                 for i, defn in enumerate(definitions[:5], 1):
                     print(f"    {i}. {defn}")
             else:
@@ -246,7 +245,7 @@ class SemanticAnalyzer:
             return
         parsed = self._morph.parse(word)[0]
         pos = str(parsed.tag.POS)
-        print(f"\n  Морфология (pymorphy3, запасной вариант):")
+        print("\n  Морфология (pymorphy3, запасной вариант):")
         print(f"    Начальная форма : {parsed.normal_form}")
         print(f"    Часть речи      : {self._POS_NAMES.get(pos, pos or '—')}")
         print(f"    Грамматика      : {parsed.tag}")
@@ -256,34 +255,34 @@ class SemanticAnalyzer:
 
     def analyze_all(self, word: str) -> None:
         print(f"\n  {'─' * 60}")
-        print(f"  [1] МОРФОЛОГИЯ (pymorphy3)")
+        print("  [1] МОРФОЛОГИЯ (pymorphy3)")
         self.analyze_morphology(word)
 
         print(f"\n  {'─' * 60}")
-        print(f"  [2] ПОХОЖИЕ СЛОВА (Word2Vec)")
+        print("  [2] ПОХОЖИЕ СЛОВА (Word2Vec)")
         self.analyze_word2vec(word)
 
         print(f"\n  {'─' * 60}")
-        print(f"  [3] ОПРЕДЕЛЕНИЕ (Wiktionary)")
+        print("  [3] ОПРЕДЕЛЕНИЕ (Wiktionary)")
         self.analyze_wiktionary(word)
 
     # ── Вспомогательный вывод ─────────────────────────────────────────────
 
-    def _print_base(self, info: Dict) -> None:
+    def _print_base(self, info: dict) -> None:
         word = info['word']
         total = info['total_count']
         print(f"\n  {'─' * 60}")
         print(f"  Слово: «{word}»")
 
         if total == 0:
-            print(f"  В загруженных текстах не встречается")
+            print("  В загруженных текстах не встречается")
         else:
             print(f"  Вхождений: {total}")
             for fname, cnt in info['occurrences'].items():
                 print(f"    - {fname}: {cnt} раз(а)")
 
         if info['concordance']:
-            print(f"\n  Примеры из текста:")
+            print("\n  Примеры из текста:")
             pat = re.compile(re.escape(word), re.IGNORECASE)
             for i, sent in enumerate(info['concordance'], 1):
                 highlighted = pat.sub(lambda m: f"[{m.group().upper()}]", sent)
@@ -295,11 +294,11 @@ class SemanticAnalyzer:
         print(f"\n{'=' * 70}")
         print(f"{'СЕМАНТИЧЕСКИЙ АНАЛИЗ СЛОВ':^70}")
         print(f"{'=' * 70}")
-        print(f"  Все режимы бесплатны:")
-        print(f"    [1] pymorphy3   — морфология + конкорданс  (офлайн)")
-        print(f"    [2] Word2Vec    — похожие слова             (офлайн)")
-        print(f"    [3] Wiktionary  — определение из Викисловаря (нужен интернет)")
-        print(f"    [4] Все три режима сразу")
+        print("  Все режимы бесплатны:")
+        print("    [1] pymorphy3   — морфология + конкорданс  (офлайн)")
+        print("    [2] Word2Vec    — похожие слова             (офлайн)")
+        print("    [3] Wiktionary  — определение из Викисловаря (нужен интернет)")
+        print("    [4] Все три режима сразу")
         print(f"{'─' * 70}")
 
         mode_map = {

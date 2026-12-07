@@ -1,5 +1,4 @@
 import string
-from typing import Dict, List
 from collections import Counter
 
 from src.core.config import IGNORE_DIGITS, IGNORE_PUNCTUATION
@@ -36,12 +35,12 @@ class CharStats:
             text = ''.join(c for c in text if c not in string.punctuation)
         return text
 
-    def _create_n_grams(self, text: str) -> List[str]:
+    def _create_n_grams(self, text: str) -> list[str]:
         if self.n_gram_size == 1:
             return list(text)
         return [text[i:i + self.n_gram_size] for i in range(len(text) - self.n_gram_size + 1)]
 
-    def get_statistics(self) -> Dict:
+    def get_statistics(self) -> dict:
         return {
             'total_chars': self.total_chars,
             'unique_chars': self.unique_chars,

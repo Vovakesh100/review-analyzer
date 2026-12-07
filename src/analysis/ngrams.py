@@ -1,5 +1,4 @@
 from collections import Counter
-from typing import List, Tuple
 
 import numpy as np
 
@@ -28,7 +27,7 @@ class NgramAnalyzer:
         self.counter.update(ngrams)
         self.total += len(ngrams)
 
-    def get_top(self, top_n: int = 10) -> List[Tuple[str, float]]:
+    def get_top(self, top_n: int = 10) -> list[tuple[str, float]]:
         """Топ-N n-грамм с частотой в процентах"""
         if self.total == 0:
             return []
@@ -37,7 +36,7 @@ class NgramAnalyzer:
             for ngram, count in self.counter.most_common(top_n)
         ]
 
-    def get_matrix(self, top_chars: int = 20) -> Tuple[List[str], np.ndarray]:
+    def get_matrix(self, top_chars: int = 20) -> tuple[list[str], np.ndarray]:
         """
         Матрица переходов для биграмм (только n=2).
         Строка — текущий символ, столбец — следующий.

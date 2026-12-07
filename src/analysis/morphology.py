@@ -4,9 +4,7 @@
 Язык каждого токена определяется автоматически по символам.
 """
 
-import json
 import re
-import unicodedata
 from collections import Counter
 from dataclasses import dataclass, field
 from functools import lru_cache
@@ -26,8 +24,8 @@ except ImportError:
 # Попытка импорта nltk
 try:
     import nltk
-    from nltk.stem import WordNetLemmatizer
     from nltk.corpus import stopwords as nltk_stopwords
+    from nltk.stem import WordNetLemmatizer
 
     def _ensure_nltk_data() -> None:
         """Скачивает только отсутствующие словари (они бывают и в zip)."""
@@ -296,7 +294,7 @@ def _resolve_homonym(word: str, parses: list, left: list[str],
 
     # Эвристика 1: предлог прямо перед словом → существительное
     if before and before[-1] in prepositions:
-        noun_variants = [(l, p, s) for l, p, s in variants if p == "NOUN"]
+        noun_variants = [v for v in variants if v[1] == "NOUN"]
         if noun_variants:
             lemma, pos, _ = max(noun_variants, key=lambda x: x[2])
             meaning = f"существительное (лемма: {lemma})"
@@ -311,7 +309,7 @@ def _resolve_homonym(word: str, parses: list, left: list[str],
                 next_pos_raw = next_parses[0].tag.POS or ""
                 next_pos = _PYMORPHY_POS_MAP.get(next_pos_raw, "")
                 if next_pos in ("NOUN", "PRON"):
-                    verb_variants = [(l, p, s) for l, p, s in variants if p == "VERB"]
+                    verb_variants = [v for v in variants if v[1] == "VERB"]
                     if verb_variants:
                         lemma, pos, _ = max(verb_variants, key=lambda x: x[2])
                         meaning = f"глагол (лемма: {lemma})"
@@ -354,12 +352,14 @@ def analyze(text: str, include_stopwords: bool = False, top_n: int = 10) -> Anal
             words_with_idx = [(i, t) for i, t in enumerate(raw_tokens)
                               if _detect_lang(t) == "en"]
             if words_with_idx:
-                idxs, words_only = zip(*words_with_idx)
+                idxs, words_only = zip(*words_with_idx, strict=True)
                 tagged = nltk.pos_tag(list(words_only))
-                for idx, (_, tag) in zip(idxs, tagged):
+                for idx, (_, tag) in zip(idxs, tagged, strict=True):
                     en_pos_tags[idx] = tag
         except Exception:
             pass
+
+    ambiguous: dict[int, list] = {}
 
     # Первый проход: формируем список токенов без контекста
     tokens: list[Token] = []
@@ -410,11 +410,7 @@ def analyze(text: str, include_stopwords: bool = False, top_n: int = 10) -> Anal
 
         # Контекстный анализ омонимов (только русский с score < 1.0)
         if lang == "ru" and score < 1.0 and len(parses) > 1 and _PYMORPHY3_AVAILABLE:
-            tok._parses = parses  # временно сохраняем для второго прохода
-            tok._needs_context = True
-        else:
-            tok._parses = []
-            tok._needs_context = False
+            ambiguous[i] = parses  # разбираются во втором проходе, когда известны соседи
 
         tokens.append(tok)
 
@@ -428,31 +424,18 @@ def analyze(text: str, include_stopwords: bool = False, top_n: int = 10) -> Anal
         tok.context_window = left + right
 
         # Разрешение омонимов
-        if tok._needs_context:
-            lemma, pos, meaning = _resolve_homonym(tok.surface, tok._parses, left, right)
+        if tok.position in ambiguous:
+            lemma, pos, meaning = _resolve_homonym(tok.surface, ambiguous[tok.position], left, right)
             if meaning:
                 tok.lemma = lemma
                 tok.pos = pos
                 tok.resolved_meaning = meaning
 
-    # Убираем временные поля
-    for tok in tokens:
-        tok.__dict__.pop("_parses", None)
-        tok.__dict__.pop("_needs_context", None)
-
     # Статистика слов
-    word_lemmas = [
-        t.lemma for t in tokens
-        if not t.is_punctuation and t.lang not in ("num", "punct")
-    ]
+    word_lemmas = [t.lemma for t in word_tokens]
     total_words = len(word_lemmas)
 
-    filtered_lemmas = [
-        l for l, t in zip(word_lemmas, [
-            tk for tk in tokens if not tk.is_punctuation and tk.lang not in ("num", "punct")
-        ])
-        if include_stopwords or not t.is_stopword
-    ]
+    filtered_lemmas = [t.lemma for t in word_tokens if include_stopwords or not t.is_stopword]
 
     lemma_counts = Counter(filtered_lemmas)
     unique_words = len(Counter(word_lemmas))

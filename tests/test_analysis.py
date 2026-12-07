@@ -3,11 +3,11 @@
 Запуск: python -m pytest tests/ -v
 """
 import pytest
+
 from src.analysis.char_stats import CharStats
 from src.analysis.frequency import FrequencyAnalyzer
 from src.analysis.ngrams import NgramAnalyzer
 from src.analysis.word_stats import WordStats
-
 
 # ── CharStats ─────────────────────────────────────────────────────────────
 
