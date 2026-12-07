@@ -3,7 +3,7 @@
 [![CI](https://github.com/Vovakesh100/review-analyzer/actions/workflows/ci.yml/badge.svg)](https://github.com/Vovakesh100/review-analyzer/actions/workflows/ci.yml)
 
 Sorts Russian customer reviews from a CSV file into negative, neutral and positive,
-using a small model that runs on an ordinary CPU. No paid services.
+using a small model that runs on an ordinary CPU, and lists what people complain about. No paid services.
 Built from [russian-text-analyzer](https://github.com/Vovakesh100/russian-text-analyzer).
 The program's output is in Russian. All sample data is synthetic.
 
@@ -26,7 +26,7 @@ python3 -m venv .venv
 ```
 
 The CSV needs a header row. The `text`, `review`, `content`, `body`, `отзыв` or `текст` column is read,
-otherwise the first one. `--history` lists earlier runs.
+otherwise the first one. `--html report.html` saves a page with charts; `--history` lists earlier runs.
 
 ## Checks
 
@@ -42,5 +42,6 @@ RUN_MODEL_TESTS=1 .venv/bin/python -m pytest -q tests/test_sentiment.py
 - The model's authors report a macro F1 of 0.75: it makes mistakes. On the 24 sample reviews it never
   confused negative with positive, but called 4 of 12 complaints neutral.
 - Sarcasm and mixed reviews are judged poorly.
+- "Complaints" are the most frequent nouns in negative reviews, with an example; synonyms are not merged.
 
 Model: [seara/rubert-tiny2-russian-sentiment](https://huggingface.co/seara/rubert-tiny2-russian-sentiment) (MIT).
